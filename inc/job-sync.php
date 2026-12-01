@@ -422,44 +422,6 @@ function summit_jobdiva_fetch_job_details_response($job_ids)
     return $details_response;
 }
 
-function summit_jobdiva_get_negative_keywords($settings)
-{
-    if (
-        !is_array($settings) ||
-        !array_key_exists("negative_keywords", $settings)
-    ) {
-        $keywords = "";
-    } elseif (is_string($settings["negative_keywords"])) {
-        $keywords = $settings["negative_keywords"];
-    } else {
-        $keywords = "";
-    }
-
-    $keywords = preg_split('/\r\n|\r|\n/', $keywords);
-
-    return array_values(
-        array_filter(
-            array_map("trim", $keywords),
-            static fn($keyword) => $keyword !== "",
-        ),
-    );
-}
-
-function summit_jobdiva_should_exclude_job_title($title, $negative_keywords)
-{
-    if (!is_string($title)) {
-        return false;
-    }
-
-    foreach ($negative_keywords as $keyword) {
-        if ($keyword !== "" && stripos($title, $keyword) !== false) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
 /**
  * Map one v2 JobDetail record to the WordPress post format used by the site.
  */
@@ -669,14 +631,21 @@ function import_jobs_from_jobdiva()
 
     $posts = [];
     $field_errors = [];
-    $negative_keywords = summit_jobdiva_get_negative_keywords($settings);
     $excluded_count = 0;
     foreach ($selected_jobs as $job_id => $list_job) {
-        $title =
-            $details_by_id[$job_id]["JOBTITLE"] ?? ($list_job["TITLE"] ?? "");
+        $post_to_portal = $details_by_id[$job_id]["POSTTOPORTAL"] ?? null;
         if (
-            summit_jobdiva_should_exclude_job_title($title, $negative_keywords)
+            !(is_string($post_to_portal) || is_int($post_to_portal)) ||
+            !in_array((string) $post_to_portal, ["0", "1"], true)
         ) {
+            $field_errors[] =
+                "Job ID: " .
+                $job_id .
+                " has a missing or invalid POSTTOPORTAL value.";
+            continue;
+        }
+
+        if ((string) $post_to_portal === "0") {
             $excluded_count++;
             continue;
         }

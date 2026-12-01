@@ -13,7 +13,6 @@ function summit_jobdiva_register_settings()
                 "password" => "",
                 "job_division" => "Commercial",
                 "admin_email" => "",
-                "negative_keywords" => "",
             ],
         ],
     );
@@ -63,21 +62,6 @@ function summit_jobdiva_register_settings()
         "summit_jobdiva_render_admin_email_field",
         "summit-jobdiva-settings",
         "summit_jobdiva_connection",
-    );
-
-    add_settings_section(
-        "summit_jobdiva_job_filters",
-        __("Job Filters", "summit-jobdiva"),
-        "__return_null",
-        "summit-jobdiva-settings",
-    );
-
-    add_settings_field(
-        "summit_jobdiva_negative_keywords",
-        __("Exclude Job Titles Containing", "summit-jobdiva"),
-        "summit_jobdiva_render_negative_keywords_field",
-        "summit-jobdiva-settings",
-        "summit_jobdiva_job_filters",
     );
 }
 add_action("admin_init", "summit_jobdiva_register_settings");
@@ -159,21 +143,6 @@ function summit_jobdiva_sanitize_settings($input)
         isset($input["admin_email"]) && is_string($input["admin_email"])
             ? trim(wp_unslash($input["admin_email"]))
             : "";
-    if (
-        isset($input["negative_keywords"]) &&
-        is_string($input["negative_keywords"])
-    ) {
-        $negative_keywords = sanitize_textarea_field(
-            wp_unslash($input["negative_keywords"]),
-        );
-    } elseif (
-        isset($current_settings["negative_keywords"]) &&
-        is_string($current_settings["negative_keywords"])
-    ) {
-        $negative_keywords = $current_settings["negative_keywords"];
-    } else {
-        $negative_keywords = "";
-    }
     $admin_email = sanitize_email($admin_email_input);
     if ($admin_email_input !== "" && !is_email($admin_email)) {
         add_settings_error(
@@ -204,7 +173,6 @@ function summit_jobdiva_sanitize_settings($input)
             $password !== "" ? $password : $current_settings["password"] ?? "",
         "job_division" => $job_division,
         "admin_email" => $admin_email,
-        "negative_keywords" => $negative_keywords,
     ];
 }
 
@@ -332,32 +300,6 @@ function summit_jobdiva_render_admin_email_field()
     <?php
 }
 
-function summit_jobdiva_render_negative_keywords_field()
-{
-    $settings = get_option("summit_jobdiva_settings", []);
-    $negative_keywords =
-        is_array($settings) && isset($settings["negative_keywords"])
-            ? $settings["negative_keywords"]
-            : "";
-    if (!is_string($negative_keywords)) {
-        $negative_keywords = "";
-    }
-    ?>
-    <textarea
-        id="summit_jobdiva_negative_keywords"
-        name="summit_jobdiva_settings[negative_keywords]"
-        rows="6"
-        class="large-text"
-    ><?php echo esc_textarea($negative_keywords); ?></textarea>
-    <p class="description">
-        <?php esc_html_e(
-            "Enter one keyword or phrase per line. A job is excluded when its title contains any listed term. Not case sensitive.",
-            "summit-jobdiva",
-        ); ?>
-    </p>
-    <?php
-}
-
 function summit_jobdiva_render_last_sync_status()
 {
     $sync_status = get_option("summit_jobdiva_last_sync", []);
@@ -406,7 +348,7 @@ function summit_jobdiva_render_last_sync_status()
             <p>
                 <?php printf(
                     esc_html__(
-                        "%1\$s jobs added; %2\$s jobs updated; %3\$s jobs trashed; %4\$s jobs excluded.",
+                        "%1\$s jobs added; %2\$s jobs updated; %3\$s jobs trashed; %4\$s jobs skipped.",
                         "summit-jobdiva",
                     ),
                     esc_html(number_format_i18n($added)),
@@ -437,7 +379,7 @@ function summit_jobdiva_render_last_sync_status()
         <p>
             <?php printf(
                 esc_html__(
-                    "Before failure: %1\$s jobs added; %2\$s jobs updated; %3\$s jobs trashed; %4\$s jobs excluded.",
+                    "Before failure: %1\$s jobs added; %2\$s jobs updated; %3\$s jobs trashed; %4\$s jobs skipped by JobDiva.",
                     "summit-jobdiva",
                 ),
                 esc_html(number_format_i18n($added)),

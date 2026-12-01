@@ -8,8 +8,7 @@ This plugin syncs open jobs from JobDiva to Wordpress using JobDiva's API. Creat
 2. Enter the JobDiva client ID, username, and password.
 3. Choose which jobs to import: **Federal** or **Commercial**. Jobs whose division name is exactly `Federal` are treated as Federal; all others are treated as Commercial.
 4. Optionally enter an email address for sync failure notifications. If left blank, notifications go to the WordPress administrator email.
-5. Optionally enter title keywords or phrases to exclude, one per line. Matching is case-insensitive. The field is blank by default, so no titles are excluded unless terms are added.
-6. Save the settings.
+5. Save the settings.
 
 ## Running a sync
 
@@ -21,7 +20,7 @@ After a successful sync, the plugin fires the `summit_jobdiva_sync_completed` ac
 
 ```php
 add_action("summit_jobdiva_sync_completed", function ($summary) {
-    // Run follow-up actions using the sync counts.
+  // Run follow-up actions using the sync counts.
 });
 ```
 
@@ -29,7 +28,8 @@ add_action("summit_jobdiva_sync_completed", function ($summary) {
 
 - Jobs are matched by their JobDiva ID. Existing WordPress posts are updated in place, preserving their IDs and permalinks.
 - New jobs are published as WordPress job posts.
-- Jobs that are no longer returned for the selected division, including jobs excluded by title keywords, are moved to the trash.
+- Jobs are imported only when JobDiva's `POSTTOPORTAL` field is `1`. Jobs marked `0` are excluded and any existing matching posts are moved to the trash.
+- A missing or unexpected `POSTTOPORTAL` value fails the sync before existing posts are changed.
 - If JobDiva returns a valid but completely empty open-jobs list, the sync reports an error and leaves existing job posts unchanged.
 - Job titles, descriptions, issue dates, locations, reference numbers, and work-location type are mapped from JobDiva's open-job list and job-detail data.
 - The saved access token is reused until JobDiva rejects it with HTTP 401. The plugin then refreshes the token and retries the request once.
